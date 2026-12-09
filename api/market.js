@@ -128,11 +128,12 @@ async function fetchKoreanInterestRate() {
     const cur = rows[0] ? Number(rows[0][2]) : NaN;
     if (!(cur > 0 && cur < 20)) throw new Error('BOK invalid rate');
     const prev = rows[1] ? Number(rows[1][2]) : NaN;
-    const day = String(rows[0][1] || '').replace(/^0/, '');
+    const md = String(rows[0][1] || '').match(/(\d+)\D+(\d+)/);   // 「11월 26일」 → 「11.26」
+    const day = md ? `${Number(md[1])}.${Number(md[2])}` : '';
     let change = '', type = 'up';
     if (isFinite(prev) && prev !== cur) {
         const diff = cur - prev;
-        change = `${diff > 0 ? '+' : ''}${diff.toFixed(2)}%p (${day})`;
+        change = `${diff > 0 ? '+' : ''}${diff.toFixed(2)}%p${day ? ` · ${day}` : ''}`;
         type = diff > 0 ? 'up' : 'down';
     }
     return { value: `${cur.toFixed(2)}%`, change, type, src: 'bok-site' };

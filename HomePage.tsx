@@ -184,7 +184,7 @@ export default function HomePage() {
   const DataCard = ({ title, value, change, type, subtitle }: { title: string; value: string; change?: string; type?: 'up' | 'down'; subtitle?: string; }) => (
     <div className="bg-[#0F172A]/5 border border-zinc-200/50 rounded-xl p-4 sm:p-6 shadow-sm transition-all hover:shadow-lg hover:-translate-y-1">
       <h3 className="text-xs sm:text-sm font-semibold text-zinc-500">{title}</h3>
-      <p className="text-2xl sm:text-3xl font-bold text-[#0F172A] mt-2">{value}</p>
+      <p className={`${value.length > 9 ? 'text-xl' : 'text-2xl'} sm:text-3xl font-bold text-[#0F172A] mt-2 whitespace-nowrap`}>{value}</p>
       {change && (
         <p className={`text-xs sm:text-sm font-semibold mt-1 ${type === 'up' ? 'text-red-500' : 'text-blue-500'}`}>
           {type === 'up' ? '▲' : '▼'} {change}
