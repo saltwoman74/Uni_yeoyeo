@@ -39,37 +39,41 @@ export default async function handler(req, res) {
         console.log("Fetching fresh data...");
         res.setHeader('X-Debug-Point', 'fetching');
 
-        const [exchangeResult, koreanRateResult, usFedRateResult, stockResult] = await Promise.allSettled([
+        const [exchangeResult, koreanRateResult, usFedRateResult, stockResult, homeResult] = await Promise.allSettled([
             fetchExchangeRate(),
             fetchKoreanInterestRate(),
             fetchUSFedRate(),
             fetchStockData(),
+            fetchHomeIndicators(),
         ]);
 
-        console.log("Results collected.");
         res.setHeader('X-Debug-Point', 'results-collected');
 
-        const FALLBACK = {
-            interestRate: { value: '3.50%', change: '+0.00%p', type: 'up' },
-            exchangeRate: { value: '1,507.0원', change: '+1.5원', type: 'up' },
-            usFedRate: { value: '4.75%', change: '+0.00%p', type: 'up' },
-            kospi: { value: '2,580.45', change: '+15.32', type: 'up' },
-            kosdaq: { value: '745.28', change: '-3.15', type: 'down' },
-            sp500: { value: '5,123.50', change: '+22.10', type: 'up' },
+        // 받아 오지 못한 값은 숫자를 지어 넣지 않는다. 홈페이지(dudu10) 지표를 둘째 출처로 쓰고, 그것도 없으면 빈 값(–).
+        const EMPTY = { value: '–', change: '', type: 'up' };
+        const home = homeResult.status === 'fulfilled' ? homeResult.value : {};
+        const sources = {};
+        const pick = (name, result, homeValue) => {
+            if (result.status === 'fulfilled' && result.value) { sources[name] = 'api'; return result.value; }
+            if (homeValue) { sources[name] = 'home'; return homeValue; }
+            sources[name] = 'none'; return EMPTY;
         };
 
         const stockData = (stockResult.status === 'fulfilled' && stockResult.value) ? stockResult.value : null;
         const data = {
-            exchangeRate: exchangeResult.status === 'fulfilled' ? exchangeResult.value : FALLBACK.exchangeRate,
-            interestRate: koreanRateResult.status === 'fulfilled' ? koreanRateResult.value : FALLBACK.interestRate,
-            usFedRate: usFedRateResult.status === 'fulfilled' ? usFedRateResult.value : FALLBACK.usFedRate,
-            kospi: stockData?.kospi || FALLBACK.kospi,
-            kosdaq: stockData?.kosdaq || FALLBACK.kosdaq,
-            sp500: stockData?.sp500 || FALLBACK.sp500,
+            exchangeRate: pick('fx', exchangeResult, home.fx),
+            interestRate: pick('bok', koreanRateResult, home.bok),
+            usFedRate: pick('fed', usFedRateResult, home.fed),
+            kospi: stockData?.kospi || EMPTY,
+            kosdaq: stockData?.kosdaq || EMPTY,
+            sp500: stockData?.sp500 || EMPTY,
         };
+        const missing = Object.values(data).some((v) => v.value === '–');
+        res.setHeader('X-Sources', Object.entries(sources).map(([k, v]) => `${k}=${v}`).join(','));
 
         cachedData = data;
-        cacheValidUntil = nextKst9amMs();
+        // 빠진 값이 있으면 10분 뒤 다시 받아 온다
+        cacheValidUntil = missing ? now + 10 * 60 * 1000 : nextKst9amMs();
 
         res.setHeader('X-Data-Source', 'api-fresh-v6');
         return res.status(200).json(data);
@@ -152,6 +156,19 @@ async function fetchStockData() {
         })
     );
     return Object.keys(results).length > 0 ? results : null;
+}
+
+// 여여부동산 홈페이지가 받아 둔 지표(한국은행 기준금리·미국 기준금리·환율). 키가 없거나 원 출처가 실패할 때 쓴다.
+async function fetchHomeIndicators() {
+    const response = await fetch('https://dudu10.mycafe24.com/indicators.php');
+    if (!response.ok) throw new Error(`HOME HTTP ${response.status}`);
+    const d = await response.json();
+    const out = {};
+    const n = (x) => (x && isFinite(Number(x.value)) ? Number(x.value) : null);
+    if (n(d.bok) !== null) out.bok = { value: `${n(d.bok).toFixed(2)}%`, change: '', type: 'up' };
+    if (n(d.fed) !== null) out.fed = { value: `${n(d.fed).toFixed(2)}%`, change: '', type: 'up' };
+    if (n(d.fx) !== null) out.fx = { value: `${n(d.fx).toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}원`, change: '', type: 'up' };
+    return out;
 }
 
 function getRecentDates(days) {
