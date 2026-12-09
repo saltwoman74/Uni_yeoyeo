@@ -49,8 +49,10 @@ export default async function handler(req, res) {
         const EMPTY = { value: '–', change: '', type: 'up' };
         const home = homeResult.status === 'fulfilled' ? homeResult.value : {};
         const sources = {};
+        const errors = [];
         const pick = (name, result, homeValue) => {
             if (result.status === 'fulfilled' && result.value) { const { src, ...v } = result.value; sources[name] = src || 'api'; return v; }
+            if (result.status === 'rejected') errors.push(`${name}:${String(result.reason?.message || result.reason).slice(0, 60)}`);
             if (homeValue) { sources[name] = 'home'; return homeValue; }
             sources[name] = 'none'; return EMPTY;
         };
@@ -64,8 +66,10 @@ export default async function handler(req, res) {
             kosdaq: stockData?.kosdaq || EMPTY,
             sp500: stockData?.sp500 || EMPTY,
         };
-        const missing = Object.values(data).some((v) => v.value === '–');
+        // 공식 자료를 못 받아 대신 채웠거나 빈 값이 있으면 오래 붙잡아 두지 않는다
+        const missing = Object.values(data).some((v) => v.value === '–') || Object.values(sources).some((v) => v === 'home' || v === 'none');
         res.setHeader('X-Sources', Object.entries(sources).map(([k, v]) => `${k}=${v}`).join(','));
+        if (errors.length) res.setHeader('X-Errors', errors.join(' | ').replace(/[^ -~]/g, '?'));
 
         cachedData = data;
         // 빠진 값이 있으면 10분 뒤 다시 받아 온다
