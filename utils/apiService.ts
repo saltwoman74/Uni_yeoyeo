@@ -1,14 +1,9 @@
 // API Service for fetching market data via serverless proxy
 // 모든 외부 API 호출은 /api/market 서버리스 함수를 통해 수행 (CORS 우회 + API 키 보안)
 
-const FALLBACK_DATA = {
-    interestRate: { value: '2.75%', change: '-0.25%p', type: 'up' },
-    exchangeRate: { value: '1,380.5원', change: '-5.2원', type: 'down' },
-    usFedRate: { value: '4.50%', change: '+0.00%p', type: 'up' },
-    kospi: { value: '2,580.45', change: '+15.32', type: 'up' },
-    kosdaq: { value: '745.28', change: '-3.15', type: 'down' },
-    sp500: { value: '5,123.50', change: '+22.10', type: 'up' },
-};
+// 받아 오지 못하면 숫자를 지어 보여 주지 않고 빈 값(–)으로 둔다
+const EMPTY = { value: '–', change: '', type: 'up' };
+const FALLBACK_DATA = { interestRate: EMPTY, exchangeRate: EMPTY, usFedRate: EMPTY, kospi: EMPTY, kosdaq: EMPTY, sp500: EMPTY };
 
 // 모든 시장 데이터 한번에 가져오기
 export async function fetchAllMarketData() {

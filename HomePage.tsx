@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import ListingModal from './components/ListingModal';
+import ToolsSection from './components/ToolsSection';
 import AdminPage from './AdminPage';
 import { searchListings, sortListings, type Listing, type SortOption } from './utils/searchUtils';
 import { fetchAllMarketData } from './utils/apiService';
@@ -18,34 +19,12 @@ const ChatIcon = () => (
   </svg>
 );
 
-// --- Mock Data ---
-const marketData = {
-  interestRate: { value: '3.50%', change: '+0.25%p', type: 'up' },
-  exchangeRate: { value: '1,380.5원', change: '-5.2원', type: 'down' },
-  inflation: { value: '2.7%', change: '-0.2%p', type: 'down' },
-  population: { value: '1,021,550명', change: '-850명', type: 'down' },
-  supplyDemand: { value: '1,200세대', subtitle: '입주 물량 (적정: 1,500)' },
-  usFedRate: { value: '5.25%', change: '+0.00%p', type: 'up' },
-  kospi: { value: '2,580.45', change: '+15.32', type: 'up' },
-  kosdaq: { value: '745.28', change: '-3.15', type: 'down' },
-  sp500: { value: '5,123.50', change: '+22.10', type: 'up' },
-  marketSignal: {
-    status: '약상승',
-    buyer: '급매물 중심의 선별적 접근 유효',
-    seller: '호가 조정 통한 거래 성사 필요',
-    updated: '2026.01.28'
-  }
-};
-
-const listingsData = [
-  { type: '아파트', complex: '유니시티 4단지', size: '35평', unit: '405동 고층', price: '8억 5,000', features: '남향, 공원뷰, 풀옵션', category: 'unicity' },
-  { type: '아파트', complex: '유니시티 3단지', size: '41평', unit: '301동 중층', price: '10억 2,000', features: '코너, 조망 우수, 올수리', category: 'unicity' },
-  { type: '아파트', complex: '유니시티 1단지', size: '30평', unit: '110동 로얄층', price: '7억 8,000', features: '역세권, 채광 좋음', category: 'unicity' },
-  { type: '상가', complex: '유니시티 어반브릭스', size: '15평', unit: '1층 코너', price: '5,000/250', features: '유동인구 많음', category: 'all' },
-  { type: '오피스텔', complex: '힐스테이트 에비뉴', size: '25평', unit: 'A동 15층', price: '3억 2,000', features: '풀퍼니시드, 업무 최적', category: 'all' },
-];
-
+const HOME = 'https://dudu10.mycafe24.com/';
 const knowledgeLinks = [
+  { title: '오늘의 매물일보', description: '홈페이지 · 매일 오전·오후', link: HOME + 'maemul-ilbo.html', icon: '📋' },
+  { title: '신고 전 실거래', description: '홈페이지 · 매주', link: HOME + 'unicity-realprice.html', icon: '📈' },
+  { title: '창원유니시티 소식', description: '홈페이지 · 세금·대출·공식 발표', link: HOME + 'unicity-news.html', icon: '📰' },
+  { title: '단지별 안내', description: '홈페이지 · 세대수·평형·면적', link: HOME + 'unicity-guide.html', icon: '🏢' },
   { title: '박혜경의 부동산 인사이트', description: '네이버 블로그', link: 'https://blog.naver.com/qnehdtksznls2016', icon: 'https://ssl.pstatic.net/static/blog/image/blog_favicon.ico' },
   { title: '여여부동산 네이버카페', description: '네이버 카페', link: 'https://cafe.naver.com/saltwoman74', icon: 'https://ssl.pstatic.net/static/cafe/cafe_pc/default/cafe_favicon.png' },
   { title: '24시간 상담 챗봇', description: 'AI 스마트 기능', link: 'https://chatbot-legacy.vercel.app/', icon: '🤖' },
@@ -65,9 +44,10 @@ const trustLinks = [
 ];
 
 const navLinks = [
+  { href: "#tools", text: "계산기" },
+  { href: "#market-analysis", text: "시장지표" },
   { href: "#listings", text: "매물보기" },
-  { href: "#market-analysis", text: "시장분석" },
-  { href: "#community", text: "커뮤니티" },
+  { href: "https://dudu10.mycafe24.com/", text: "매물일보·소식", external: true },
   { href: "https://chatbot-legacy.vercel.app", text: "챗봇상담", external: true },
   { href: "https://yeoyeo-gallery-v2.vercel.app/", text: "이미지비교", external: true },
 ];
@@ -105,32 +85,13 @@ export default function HomePage() {
   };
 
   // 동적 데이터 상태
+  const EMPTY = { value: '–', change: '', type: 'up' };
   const [marketData, setMarketData] = useState({
-    interestRate: { value: '3.50%', change: '+0.25%p', type: 'up' },
-    exchangeRate: { value: '1,380.5원', change: '-5.2원', type: 'down' },
-    inflation: { value: '2.7%', change: '-0.2%p', type: 'down' },
-    population: { value: '1,021,550명', change: '-850명', type: 'down' },
-    supplyDemand: { value: '1,200세대', subtitle: '입주 물량 (적정: 1,500)' },
-    usFedRate: { value: '5.25%', change: '+0.00%p', type: 'up' },
-    kospi: { value: '2,580.45', change: '+15.32', type: 'up' },
-    kosdaq: { value: '745.28', change: '-3.15', type: 'down' },
-    sp500: { value: '5,123.50', change: '+22.10', type: 'up' },
-    marketSignal: {
-      status: '약상승',
-      buyer: '급매물 중심의 선별적 접근 유효',
-      seller: '호가 조정 통한 거래 성사 필요',
-      updated: '2026.01.28'
-    }
+    interestRate: EMPTY, exchangeRate: EMPTY, usFedRate: EMPTY, kospi: EMPTY, kosdaq: EMPTY, sp500: EMPTY,
   });
 
-  // 시트 로드 실패/지연 대비 기본 데이터 (실제 시트와 동일한 shape: 거래종류=매매/전세/월세)
-  const [listingsData, setListingsData] = useState<Listing[]>([
-    { type: '매매', complex: '창원중동유니시티4단지', size: '35', unit: '405동 고/35층', price: '8억 5,000', features: '남향 공원뷰 풀옵션', category: 'unicity' },
-    { type: '매매', complex: '창원중동유니시티3단지', size: '41', unit: '301동 중/30층', price: '10억 2,000', features: '남향 코너 조망 우수 올수리', category: 'unicity' },
-    { type: '매매', complex: '창원중동유니시티1단지', size: '30', unit: '110동 중/32층', price: '7억 8,000', features: '남향 역세권 채광 좋음', category: 'unicity' },
-    { type: '전세', complex: '창원중동유니시티4단지', size: '35A타입', unit: '405동 고/35층', price: '5억 5,000', features: '남향 시스템에어컨', category: 'unicity' },
-    { type: '월세', complex: '창원중동유니시티2단지', size: '35B타입', unit: '203동 중/42층', price: '2억/150', features: '남서향 에어컨 중문', category: 'unicity' },
-  ]);
+  // 시트에서 받아 오기 전에는 비워 둔다(예시 매물을 실제 매물처럼 보여 주지 않는다)
+  const [listingsData, setListingsData] = useState<Listing[]>([]);
 
   // API에서 데이터 가져오기
   useEffect(() => {
@@ -293,6 +254,8 @@ export default function HomePage() {
           </div>
         </section>
 
+        <ToolsSection baseRate={marketData.interestRate.value} />
+
         <section id="listings" className="py-8 sm:py-10 bg-zinc-50">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <h2 className="text-3xl font-bold text-center tracking-tight text-black sm:text-4xl">매물목록</h2>
@@ -446,29 +409,25 @@ export default function HomePage() {
             <h2 className="text-3xl font-bold text-center tracking-tight text-black sm:text-4xl">시장동향</h2>
             <p className="text-center mt-4 text-zinc-600">데이터로 시장의 흐름을 정확하게 읽어냅니다.</p>
 
-            {/* 6개 데이터 카드 - 2행 3열 */}
-            <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <DataCard title="기준금리" value={marketData.interestRate.value} change={marketData.interestRate.change} type={marketData.interestRate.type as 'up' | 'down'} />
-              <DataCard title="원/달러 환율" value={marketData.exchangeRate.value} change={marketData.exchangeRate.change} type={marketData.exchangeRate.type as 'up' | 'down'} />
-              <DataCard title="소비자물가지수(YoY)" value={marketData.inflation.value} change={marketData.inflation.change} type={marketData.inflation.type as 'up' | 'down'} />
-              <DataCard title="창원시 인구" value={marketData.population.value} change={marketData.population.change} type={marketData.population.type as 'up' | 'down'} />
-              <DataCard title="수요와 공급" value={marketData.supplyDemand.value} subtitle={marketData.supplyDemand.subtitle} />
+            {/* 실제로 받아 오는 지표 6개 */}
+            <div className="mt-12 grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+              <DataCard title="한국은행 기준금리" value={marketData.interestRate.value} change={marketData.interestRate.change} type={marketData.interestRate.type as 'up' | 'down'} />
               <DataCard title="미국 기준금리" value={marketData.usFedRate.value} change={marketData.usFedRate.change} type={marketData.usFedRate.type as 'up' | 'down'} />
-            </div>
-
-            {/* 주가지수 추가 행 */}
-            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <DataCard title="원/달러 환율" value={marketData.exchangeRate.value} change={marketData.exchangeRate.change} type={marketData.exchangeRate.type as 'up' | 'down'} />
+              <DataCard title="KOSPI" value={marketData.kospi.value} change={marketData.kospi.change} type={marketData.kospi.type as 'up' | 'down'} />
               <DataCard title="KOSDAQ" value={marketData.kosdaq.value} change={marketData.kosdaq.change} type={marketData.kosdaq.type as 'up' | 'down'} />
               <DataCard title="S&P 500" value={marketData.sp500.value} change={marketData.sp500.change} type={marketData.sp500.type as 'up' | 'down'} />
-              <DataCard title="KOSPI" value={marketData.kospi.value} change={marketData.kospi.change} type={marketData.kospi.type as 'up' | 'down'} />
             </div>
+            <p className="mt-6 text-center text-sm text-zinc-500">
+              물가·창원 인구와 유니시티 실거래·소식은 <a href="https://dudu10.mycafe24.com/" className="font-semibold text-[#0F172A] underline">여여부동산 홈페이지</a>에서 확인하세요.
+            </p>
 
           </div>
         </section>
 
         <section id="community" className="py-20 sm:py-24 bg-zinc-50">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <h2 className="text-3xl font-bold text-center tracking-tight text-black sm:text-4xl">Knowledge Hub</h2>
+            <h2 className="text-3xl font-bold text-center tracking-tight text-black sm:text-4xl">유니시티 정보 모음</h2>
             <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {knowledgeLinks.map((item) => (
                 <a key={item.title} href={item.link} target="_blank" rel="noopener noreferrer" className="block bg-white border border-zinc-200/80 rounded-xl p-6 text-center shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all">
