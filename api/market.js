@@ -4,10 +4,6 @@
 let cachedData = null;
 let cacheValidUntil = 0;
 
-// Vercel 환경변수에 개행/공백이 섞여 있어도 안전하게 읽기
-// 개행(\r, \n), 공백, 리터럴 '\n' 문자열까지 방어적으로 제거
-const envClean = (name) => (process.env[name] || '').replace(/\\n/g, '').replace(/[\r\n\s]+$/g, '').trim();
-
 // 다음 KST 09:00 타임스탬프(ms) 반환
 function nextKst9amMs() {
     const KST_OFFSET = 9 * 60 * 60 * 1000;
@@ -49,12 +45,12 @@ export default async function handler(req, res) {
 
         res.setHeader('X-Debug-Point', 'results-collected');
 
-        // 받아 오지 못한 값은 숫자를 지어 넣지 않는다. 홈페이지(dudu10) 지표를 둘째 출처로 쓰고, 그것도 없으면 빈 값(–).
+        // 받아 오지 못한 값은 숫자를 지어 넣지 않는다. 공식 공개 자료(키 불필요) → 홈페이지(dudu10) 지표 → 빈 값(–) 순서.
         const EMPTY = { value: '–', change: '', type: 'up' };
         const home = homeResult.status === 'fulfilled' ? homeResult.value : {};
         const sources = {};
         const pick = (name, result, homeValue) => {
-            if (result.status === 'fulfilled' && result.value) { sources[name] = 'api'; return result.value; }
+            if (result.status === 'fulfilled' && result.value) { const { src, ...v } = result.value; sources[name] = src || 'api'; return v; }
             if (homeValue) { sources[name] = 'home'; return homeValue; }
             sources[name] = 'none'; return EMPTY;
         };
@@ -87,7 +83,7 @@ export default async function handler(req, res) {
 // Yahoo Finance 공개 차트 API (키 불필요)
 async function fetchYahooQuote(symbol) {
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=5d`;
-    const response = await fetch(url, {
+    const response = await fetchT(url, {
         headers: {
             'User-Agent': 'Mozilla/5.0 (compatible; yeoyeo-market/1.0)',
             'Accept': 'application/json',
@@ -112,33 +108,41 @@ async function fetchExchangeRate() {
     return { value: `${rate}원`, change, type: diff >= 0 ? 'up' : 'down' };
 }
 
+// 정해 둔 시간 안에 응답이 없으면 끊는다
+const fetchT = (url, opt = {}, ms = 7000) => fetch(url, { ...opt, signal: AbortSignal.timeout(ms) });
+const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36' };
+
+// 한국은행 누리집 「한국은행 기준금리 추이」 표 (키 불필요). 첫 줄이 현재 기준금리, 둘째 줄이 직전 값
 async function fetchKoreanInterestRate() {
-    const key = envClean('BOK_KEY');
-    if (!key) throw new Error('No BOK_KEY');
-    const endDate = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10).replace(/-/g, '');
-    const url = `https://ecos.bok.or.kr/api/StatisticSearch/${key}/json/kr/1/5/722Y001/D/${startDate}/${endDate}/0101000`;
-    const response = await fetch(url);
+    const response = await fetchT('https://www.bok.or.kr/portal/singl/baseRate/list.do?dataSeCd=01&menuNo=200643', { headers: UA });
     if (!response.ok) throw new Error(`BOK HTTP ${response.status}`);
-    const data = await response.json();
-    if (data.StatisticSearch?.row?.length > 0) {
-        const rate = data.StatisticSearch.row.pop().DATA_VALUE;
-        return { value: `${rate}%`, change: '최신', type: 'up' };
+    const html = await response.text();
+    const tbody = html.match(/<tbody[\s\S]*?<\/tbody>/);
+    if (!tbody) throw new Error('BOK no table');
+    const rows = [...tbody[0].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].slice(0, 2).map((r) =>
+        [...r[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c) => c[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()));
+    const cur = rows[0] ? Number(rows[0][2]) : NaN;
+    if (!(cur > 0 && cur < 20)) throw new Error('BOK invalid rate');
+    const prev = rows[1] ? Number(rows[1][2]) : NaN;
+    const day = String(rows[0][1] || '').replace(/^0/, '');
+    let change = '', type = 'up';
+    if (isFinite(prev) && prev !== cur) {
+        const diff = cur - prev;
+        change = `${diff > 0 ? '+' : ''}${diff.toFixed(2)}%p (${day})`;
+        type = diff > 0 ? 'up' : 'down';
     }
-    throw new Error('BOK no data');
+    return { value: `${cur.toFixed(2)}%`, change, type, src: 'bok-site' };
 }
 
+// 뉴욕 연방준비은행 공개 자료의 연방기금금리 목표 범위 (키 불필요)
 async function fetchUSFedRate() {
-    const key = envClean('FRED_KEY');
-    if (!key) throw new Error('No FRED_KEY');
-    const url = `https://api.stlouisfed.org/fred/series/observations?series_id=FEDFUNDS&api_key=${key}&file_type=json&limit=1&sort_order=desc`;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`FRED HTTP ${response.status}`);
+    const response = await fetchT('https://markets.newyorkfed.org/api/rates/unsecured/effr/last/1.json', { headers: UA });
+    if (!response.ok) throw new Error(`NYFED HTTP ${response.status}`);
     const data = await response.json();
-    if (data.observations?.length > 0) {
-        return { value: `${data.observations[0].value}%`, change: '최신', type: 'up' };
-    }
-    throw new Error('FRED fail');
+    const r = data?.refRates?.[0];
+    const lo = Number(r?.targetRateFrom), hi = Number(r?.targetRateTo);
+    if (!(hi > 0 && hi < 20 && lo >= 0 && lo <= hi)) throw new Error('NYFED invalid');
+    return { value: `${lo.toFixed(2)}~${hi.toFixed(2)}%`, change: '', type: 'up', src: 'nyfed' };
 }
 
 async function fetchStockData() {
@@ -158,9 +162,9 @@ async function fetchStockData() {
     return Object.keys(results).length > 0 ? results : null;
 }
 
-// 여여부동산 홈페이지가 받아 둔 지표(한국은행 기준금리·미국 기준금리·환율). 키가 없거나 원 출처가 실패할 때 쓴다.
+// 여여부동산 홈페이지가 받아 둔 지표(한국은행 기준금리·미국 기준금리·환율). 공식 공개 자료를 못 받을 때 쓴다.
 async function fetchHomeIndicators() {
-    const response = await fetch('https://dudu10.mycafe24.com/indicators.php');
+    const response = await fetchT('https://dudu10.mycafe24.com/indicators.php');
     if (!response.ok) throw new Error(`HOME HTTP ${response.status}`);
     const d = await response.json();
     const out = {};
