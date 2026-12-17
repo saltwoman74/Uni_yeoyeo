@@ -55,7 +55,7 @@ export function leaseFee(depositMan: number, monthlyMan: number): { base: number
 const pct = (r: number, d = 2) => `${(r * 100).toFixed(d).replace(/\.?0+$/, '')}%`;
 
 const TABS = [
-  { id: 'buy', label: '매수 비용' },
+  { id: 'buy', label: '매수 총비용' },
   { id: 'loan', label: '대출 상환' },
   { id: 'convert', label: '전월세 전환' },
   { id: 'lease', label: '임대 중개보수' },
@@ -68,37 +68,58 @@ const SIZES = [
   { label: '41평', over85: true }, { label: '48평', over85: true }, { label: '56평', over85: true },
 ];
 
-const Field = ({ label, unit, value, onChange, hint }: { label: string; unit: string; value: string; onChange: (v: string) => void; hint?: string }) => (
+// 옵션 입력: 밑줄형 입력칸 (쇼핑몰 옵션 입력 느낌)
+const Option = ({ label, unit, value, onChange, hint }: { label: string; unit: string; value: string; onChange: (v: string) => void; hint?: string }) => (
   <label className="block">
-    <span className="text-sm font-semibold text-zinc-700">{label}</span>
-    <div className="mt-1 flex items-center rounded-lg border border-zinc-300 bg-white focus-within:border-[#0F172A] focus-within:ring-2 focus-within:ring-[#0F172A]/20">
+    <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-500">{label}</span>
+    <div className="mt-1.5 flex items-end gap-2 border-b-2 border-zinc-900 pb-1.5 transition-colors focus-within:border-[#D4AF37]">
       <input
         inputMode="decimal"
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/[^0-9.,]/g, ''))}
-        className="w-full bg-transparent px-3 py-2.5 text-base font-semibold text-zinc-900 outline-none"
+        className="w-full bg-transparent text-2xl font-extrabold tracking-tight text-zinc-900 outline-none"
       />
-      <span className="shrink-0 pr-3 text-sm text-zinc-500">{unit}</span>
+      <span className="shrink-0 pb-0.5 text-sm font-semibold text-zinc-500">{unit}</span>
     </div>
-    {hint && <span className="mt-1 block text-xs text-zinc-500">{hint}</span>}
+    {hint && <span className="mt-1.5 block text-xs text-zinc-500">{hint}</span>}
   </label>
 );
 
-const Row = ({ k, v, strong }: { k: string; v: string; strong?: boolean }) => (
-  <div className={`flex items-baseline justify-between gap-3 py-2 ${strong ? 'border-t-2 border-[#0F172A] mt-1 pt-3' : 'border-t border-zinc-200 first:border-t-0'}`}>
-    <span className={`text-sm ${strong ? 'font-bold text-zinc-900' : 'text-zinc-600'}`}>{k}</span>
-    <span className={`text-right ${strong ? 'text-xl font-extrabold text-[#0F172A]' : 'text-base font-semibold text-zinc-900'}`}>{v}</span>
+// 장바구니 한 줄
+const Line = ({ k, v }: { k: string; v: string }) => (
+  <div className="flex items-baseline justify-between gap-3 py-2.5 text-sm">
+    <span className="text-zinc-600">{k}</span>
+    <span className="text-right font-semibold text-zinc-900">{v}</span>
+  </div>
+);
+
+// 장바구니 합계
+const Total = ({ label, value }: { label: string; value: string }) => (
+  <div className="mt-2 flex items-end justify-between gap-3 border-t-2 border-zinc-900 pt-4">
+    <span className="text-sm font-bold text-zinc-900">{label}</span>
+    <span className="text-right text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">{value}</span>
   </div>
 );
 
 const Note = ({ children }: { children: React.ReactNode }) => (
-  <p className="mt-4 text-xs leading-relaxed text-zinc-500">{children}</p>
+  <p className="mt-5 border-t border-zinc-200 pt-4 text-xs leading-relaxed text-zinc-500">{children}</p>
+);
+
+// 선택 버튼 (사이즈·방식): 사각 옵션 칩
+const Chip = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={`h-12 border text-sm font-bold transition-colors ${active ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-300 bg-white text-zinc-700 hover:border-zinc-900'}`}
+  >
+    {children}
+  </button>
 );
 
 export default function ToolsSection({ baseRate }: { baseRate?: string }) {
   const [tab, setTab] = useState<TabId>('buy');
 
-  // 매수 비용
+  // 매수 총비용
   const [price, setPrice] = useState('95000');
   const [sizeIdx, setSizeIdx] = useState(2);
   const buy = useMemo(() => {
@@ -147,125 +168,164 @@ export default function ToolsSection({ baseRate }: { baseRate?: string }) {
   const lease = useMemo(() => leaseFee(num(dep), num(mon)), [dep, mon]);
 
   return (
-    <section id="tools" className="py-12 sm:py-16 bg-white">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <p className="text-center text-sm font-bold tracking-widest text-[#D4AF37]">UNICITY CALCULATOR</p>
-        <h2 className="mt-2 text-center text-3xl font-bold tracking-tight text-black sm:text-4xl">창원유니시티 거래 계산기</h2>
-        <p className="mt-3 text-center text-zinc-600">집을 사고 빌릴 때 드는 돈을 미리 계산해 보세요.</p>
+    <section id="tools" className="bg-white py-10 sm:py-14">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        {/* 쇼핑몰 상단: 브랜드 라벨과 큰 제목 */}
+        <div className="flex flex-col gap-2 border-b border-zinc-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-[#B8941F]">YEOYEO · CALCULATOR</p>
+            <h2 className="mt-2 text-4xl font-black tracking-tight text-zinc-900 sm:text-5xl">매수 총비용</h2>
+          </div>
+          <p className="text-sm text-zinc-500">창원유니시티 · 사이즈(평형)를 고르면 세금과 중개보수가 바로 계산됩니다.</p>
+        </div>
 
-        <div className="mt-8 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="계산기 종류">
+        {/* 카테고리 탭: 패션몰 카테고리 메뉴 */}
+        <div className="mt-6 flex gap-6 overflow-x-auto border-b border-zinc-200" role="tablist" aria-label="계산기 종류">
           {TABS.map((t) => (
             <button
               key={t.id}
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`shrink-0 rounded-full px-5 py-2.5 text-sm font-bold transition-colors ${tab === t.id ? 'bg-[#0F172A] text-white' : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'}`}
+              className={`-mb-px shrink-0 border-b-2 pb-3 text-sm font-bold transition-colors ${tab === t.id ? 'border-zinc-900 text-zinc-900' : 'border-transparent text-zinc-400 hover:text-zinc-700'}`}
             >
               {t.label}
             </button>
           ))}
         </div>
 
-        <div className="mt-5 grid gap-5 rounded-2xl border border-zinc-200 bg-zinc-50 p-5 sm:p-7 md:grid-cols-2">
-          {tab === 'buy' && (
-            <>
-              <div className="space-y-4">
-                <Field label="매매 가격" unit="만원" value={price} onChange={setPrice} hint={buy.p ? fmtMan(buy.p) : '예: 9억 5,000만원은 95000'} />
+        <div className="mt-8 grid gap-8 md:grid-cols-[1fr_400px]">
+          {/* 왼쪽: 상품 화면과 옵션 */}
+          <div className="space-y-7">
+            {tab === 'buy' && (
+              <>
+                <div className="relative flex aspect-[16/10] flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#3B2F12] p-6 text-white sm:p-8">
+                  <div className="flex items-start justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#E9C75A]">UNICITY</span>
+                    <span className="border border-white/40 px-3 py-1 text-xs font-bold">{SIZES[sizeIdx].label}</span>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/60">매매 가격</p>
+                    <p className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">{buy.p ? fmtMan(buy.p) : '–'}</p>
+                  </div>
+                </div>
+
+                <Option label="매매 가격" unit="만원" value={price} onChange={setPrice} hint={buy.p ? fmtMan(buy.p) : '예: 9억 5,000만원은 95000'} />
+
                 <div>
-                  <span className="text-sm font-semibold text-zinc-700">평형</span>
-                  <div className="mt-1 grid grid-cols-3 gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-500">사이즈 (평형)</span>
+                  <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
                     {SIZES.map((s, i) => (
-                      <button key={s.label} onClick={() => setSizeIdx(i)}
-                        className={`rounded-lg border px-2 py-2 text-sm font-semibold ${sizeIdx === i ? 'border-[#0F172A] bg-[#0F172A] text-white' : 'border-zinc-300 bg-white text-zinc-700'}`}>
-                        {s.label}
-                      </button>
+                      <Chip key={s.label} active={sizeIdx === i} onClick={() => setSizeIdx(i)}>{s.label}</Chip>
                     ))}
                   </div>
-                  <span className="mt-1 block text-xs text-zinc-500">
+                  <span className="mt-2 block text-xs text-zinc-500">
                     {SIZES[sizeIdx].over85 ? '전용 85㎡ 초과: 농어촌특별세 0.2%가 붙습니다.' : '전용 85㎡ 이하: 농어촌특별세가 없습니다.'}
                   </span>
                 </div>
-              </div>
-              <div className="rounded-xl bg-white p-4 sm:p-5">
-                <Row k={`취득세 (${pct(buy.rate)})`} v={fmtMan(buy.tax)} />
-                <Row k="지방교육세" v={fmtMan(buy.edu)} />
-                <Row k="농어촌특별세" v={buy.rural ? fmtMan(buy.rural) : '없음'} />
-                <Row k="세금 합계" v={fmtMan(buy.taxSum)} />
-                <Row k={`중개보수 상한 (${pct(buy.fee.rate, 1)})`} v={fmtMan(buy.fee.fee)} />
-                <Row k="세금 + 중개보수" v={fmtMan(buy.total)} strong />
+              </>
+            )}
+
+            {tab === 'loan' && (
+              <>
+                <Option label="대출 금액" unit="만원" value={loan} onChange={setLoan} hint={num(loan) ? fmtMan(num(loan)) : undefined} />
+                <div className="grid grid-cols-2 gap-6">
+                  <Option label="연 이자율" unit="%" value={loanRate} onChange={setLoanRate} />
+                  <Option label="기간" unit="년" value={years} onChange={setYears} />
+                </div>
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-500">상환 방식</span>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {([['equal', '원리금균등'], ['principal', '원금균등']] as const).map(([id, label]) => (
+                      <Chip key={id} active={method === id} onClick={() => setMethod(id)}>{label}</Chip>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {tab === 'convert' && (
+              <>
+                <Option label="한국은행 기준금리" unit="%" value={bok} onChange={setBok} hint="기준금리가 자동으로 들어갑니다. 바뀌었으면 고쳐 넣으세요." />
+                <Option label="월세로 돌릴 보증금" unit="만원" value={convDeposit} onChange={setConvDeposit} hint={num(convDeposit) ? fmtMan(num(convDeposit)) : undefined} />
+              </>
+            )}
+
+            {tab === 'lease' && (
+              <>
+                <Option label="보증금" unit="만원" value={dep} onChange={setDep} hint={num(dep) ? fmtMan(num(dep)) : undefined} />
+                <Option label="월세 (전세면 0)" unit="만원" value={mon} onChange={setMon} />
+              </>
+            )}
+          </div>
+
+          {/* 오른쪽: 장바구니 요약 */}
+          <aside className="h-fit border border-zinc-900 p-6 sm:p-7 md:sticky md:top-24">
+            <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-zinc-500">ORDER SUMMARY</p>
+
+            {tab === 'buy' && (
+              <>
+                <div className="mt-4 divide-y divide-zinc-200">
+                  <Line k={`취득세 (${pct(buy.rate)})`} v={fmtMan(buy.tax)} />
+                  <Line k="지방교육세" v={fmtMan(buy.edu)} />
+                  <Line k="농어촌특별세" v={buy.rural ? fmtMan(buy.rural) : '없음'} />
+                  <Line k="세금 합계" v={fmtMan(buy.taxSum)} />
+                  <Line k={`중개보수 상한 (${pct(buy.fee.rate, 1)})`} v={fmtMan(buy.fee.fee)} />
+                </div>
+                <Total label="총 매수 비용" value={fmtMan(buy.total)} />
                 <Note>1주택 일반세율 기준입니다. 생애최초·출산 감면과 다주택 중과는 넣지 않았습니다. 중개보수는 상한이며 부가세는 별도입니다. 등기 비용(법무사 보수, 인지세, 채권 등)은 포함하지 않았습니다.</Note>
-              </div>
-            </>
-          )}
+              </>
+            )}
 
-          {tab === 'loan' && (
-            <>
-              <div className="space-y-4">
-                <Field label="대출 금액" unit="만원" value={loan} onChange={setLoan} hint={num(loan) ? fmtMan(num(loan)) : undefined} />
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label="연 이자율" unit="%" value={loanRate} onChange={setLoanRate} />
-                  <Field label="기간" unit="년" value={years} onChange={setYears} />
+            {tab === 'loan' && (
+              <>
+                <div className="mt-4">
+                  {pay ? (
+                    <>
+                      <div className="divide-y divide-zinc-200">
+                        <Line k="이자 합계" v={fmtMan(pay.interest / 10000)} />
+                        <Line k="갚는 횟수" v={`${pay.n}회`} />
+                        <Line k="원금 + 이자" v={fmtMan(num(loan) + pay.interest / 10000)} />
+                        {method === 'principal' && <Line k="마지막 달 갚는 돈" v={fmtWon(pay.last)} />}
+                      </div>
+                      <Total label={method === 'equal' ? '매달 갚는 돈' : '첫 달 갚는 돈'} value={fmtWon(pay.first)} />
+                    </>
+                  ) : <p className="text-sm text-zinc-500">대출 금액과 기간을 넣어 주세요.</p>}
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {([['equal', '원리금균등'], ['principal', '원금균등']] as const).map(([id, label]) => (
-                    <button key={id} onClick={() => setMethod(id)}
-                      className={`rounded-lg border px-2 py-2 text-sm font-semibold ${method === id ? 'border-[#0F172A] bg-[#0F172A] text-white' : 'border-zinc-300 bg-white text-zinc-700'}`}>
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="rounded-xl bg-white p-4 sm:p-5">
-                {pay ? (
-                  <>
-                    <Row k={method === 'equal' ? '매달 갚는 돈' : '첫 달 갚는 돈'} v={fmtWon(pay.first)} strong />
-                    {method === 'principal' && <Row k="마지막 달 갚는 돈" v={fmtWon(pay.last)} />}
-                    <Row k="갚는 횟수" v={`${pay.n}회`} />
-                    <Row k="이자 합계" v={fmtMan(pay.interest / 10000)} />
-                    <Row k="원금 + 이자" v={fmtMan(num(loan) + pay.interest / 10000)} />
-                  </>
-                ) : <p className="text-sm text-zinc-500">대출 금액과 기간을 넣어 주세요.</p>}
                 <Note>이자율이 끝까지 같다고 보고 계산한 값입니다. 변동금리, 거치 기간, 중도상환수수료는 넣지 않았습니다. 실제 한도와 금리는 은행에서 확인하세요.</Note>
-              </div>
-            </>
-          )}
+              </>
+            )}
 
-          {tab === 'convert' && (
-            <>
-              <div className="space-y-4">
-                <Field label="한국은행 기준금리" unit="%" value={bok} onChange={setBok} hint="시장동향의 기준금리가 자동으로 들어갑니다. 바뀌었으면 고쳐 넣으세요." />
-                <Field label="월세로 돌릴 보증금" unit="만원" value={convDeposit} onChange={setConvDeposit} hint={num(convDeposit) ? fmtMan(num(convDeposit)) : undefined} />
-              </div>
-              <div className="rounded-xl bg-white p-4 sm:p-5">
-                {conv ? (
-                  <>
-                    <Row k="법정 전환율 상한" v={`연 ${pct(conv.cap)}`} />
-                    <Row k="월세 상한" v={`월 ${fmtWon(conv.monthly * 10000)}`} strong />
-                  </>
-                ) : <p className="text-sm text-zinc-500">기준금리를 넣어 주세요.</p>}
+            {tab === 'convert' && (
+              <>
+                <div className="mt-4">
+                  {conv ? (
+                    <>
+                      <div className="divide-y divide-zinc-200">
+                        <Line k="법정 전환율 상한" v={`연 ${pct(conv.cap)}`} />
+                      </div>
+                      <Total label="월세 상한" value={`월 ${fmtWon(conv.monthly * 10000)}`} />
+                    </>
+                  ) : <p className="text-sm text-zinc-500">기준금리를 넣어 주세요.</p>}
+                </div>
                 <Note>보증금을 월세로 돌릴 때의 상한입니다. 연 10%와 「기준금리 + 2%」 중 낮은 쪽을 씁니다(주택임대차보호법 시행령 제9조). 계약 중에 전환할 때 적용되며, 새 계약의 월세는 당사자 합의로 정합니다.</Note>
-              </div>
-            </>
-          )}
+              </>
+            )}
 
-          {tab === 'lease' && (
-            <>
-              <div className="space-y-4">
-                <Field label="보증금" unit="만원" value={dep} onChange={setDep} hint={num(dep) ? fmtMan(num(dep)) : undefined} />
-                <Field label="월세 (전세면 0)" unit="만원" value={mon} onChange={setMon} />
-              </div>
-              <div className="rounded-xl bg-white p-4 sm:p-5">
-                <Row k="거래금액 (환산)" v={fmtMan(lease.base)} />
-                <Row k={`상한요율`} v={pct(lease.rate, 1)} />
-                <Row k="중개보수 상한" v={fmtMan(lease.fee)} strong />
+            {tab === 'lease' && (
+              <>
+                <div className="mt-4 divide-y divide-zinc-200">
+                  <Line k="거래금액 (환산)" v={fmtMan(lease.base)} />
+                  <Line k="상한요율" v={pct(lease.rate, 1)} />
+                </div>
+                <Total label="중개보수 상한" value={fmtMan(lease.fee)} />
                 <Note>월세는 「보증금 + 월세 × 100」으로 환산하고, 그 금액이 5,000만원 미만이면 「월세 × 70」으로 다시 계산합니다. 상한이며 부가세는 별도입니다.</Note>
-              </div>
-            </>
-          )}
+              </>
+            )}
+          </aside>
         </div>
 
-        <p className="mt-4 text-center text-xs text-zinc-500">
+        <p className="mt-8 text-center text-xs text-zinc-500">
           계산 결과는 참고용입니다. 계약 전 세무사·법무사·은행과 여여부동산(010-5016-3331)에서 다시 확인하세요.
         </p>
       </div>

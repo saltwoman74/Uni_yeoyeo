@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import HomePage from './HomePage';
-import LandingPage from './LandingPage';
 import AdminPanel from './components/AdminPanel';
 import PopupModal from './components/PopupModal';
 
@@ -37,25 +36,9 @@ export default function App() {
     return () => window.removeEventListener('hashchange', checkHash);
   }, []);
 
-  // 랜딩 이미지 변형(웹/모바일) 선택용 디바이스 판별
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    // 터치 디바이스거나 너비 1024px 이하면 모바일로 간주 (태블릿 포함)
-    const mq = window.matchMedia('(max-width: 1024px)');
-    const isTouch = 'ontouchstart' in window || (navigator.maxTouchPoints ?? 0) > 0;
-    const update = () => setIsMobile(mq.matches || isTouch);
-    update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
-  }, []);
-
   return (
     <>
-      <div className="w-full">
-        {/* 표준 히어로: 스크롤하면 랜딩이 위로 밀려 올라가고 본문이 자연스럽게 이어짐 */}
-        <LandingPage isMobile={isMobile} />
-        <HomePage />
-      </div>
+      <HomePage />
       {/* 여여부동산 홈페이지 바로가기 (모든 화면에 고정) */}
       <a
         href="https://dudu10.mycafe24.com/"
