@@ -27,7 +27,7 @@ const knowledgeLinks = [
   { title: '단지별 안내', description: '홈페이지 · 세대수·평형·면적', link: HOME + 'unicity-guide.html', icon: '🏢' },
   { title: '박혜경의 부동산 인사이트', description: '네이버 블로그', link: 'https://blog.naver.com/qnehdtksznls2016', icon: 'https://ssl.pstatic.net/static/blog/image/blog_favicon.ico' },
   { title: '여여부동산 네이버카페', description: '네이버 카페', link: 'https://cafe.naver.com/saltwoman74', icon: 'https://ssl.pstatic.net/static/cafe/cafe_pc/default/cafe_favicon.png' },
-  { title: '24시간 상담 챗봇', description: 'AI 스마트 기능', link: 'https://chatbot-legacy.vercel.app/', icon: '🤖' },
+  { title: 'AI비서 상담', description: '전화 055-292-2500', link: 'tel:0552922500', icon: '📞' },
   { title: '유니시티 이미지 비교', description: '갤러리 앱', link: 'https://yeoyeo-gallery-v2.vercel.app/', icon: 'compare' },
 ];
 
@@ -46,9 +46,8 @@ const trustLinks = [
 const navLinks = [
   { href: "#tools", text: "계산기" },
   { href: "#market-analysis", text: "시장지표" },
-  { href: "#listings", text: "매물보기" },
   { href: "https://dudu10.mycafe24.com/", text: "매물일보·소식", external: true },
-  { href: "https://chatbot-legacy.vercel.app", text: "챗봇상담", external: true },
+  { href: "tel:0552922500", text: "AI비서 상담", external: false },
   { href: "https://yeoyeo-gallery-v2.vercel.app/", text: "이미지비교", external: true },
 ];
 
@@ -256,153 +255,6 @@ export default function HomePage() {
 
         <ToolsSection baseRate={marketData.interestRate.value} />
 
-        <section id="listings" className="py-8 sm:py-10 bg-zinc-50">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <h2 className="text-3xl font-bold text-center tracking-tight text-black sm:text-4xl">매물목록</h2>
-
-            <div className="mt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
-              <div className="flex flex-wrap gap-3">
-                <div className="flex items-center gap-2">
-                  <label className="text-sm text-zinc-600 font-medium">매물종류:</label>
-                  <select
-                    value={propertyType}
-                    onChange={(e) => setPropertyType(e.target.value)}
-                    className="px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37]"
-                  >
-                    <option value="매매">매매</option>
-                    <option value="전세">전세</option>
-                    <option value="월세">월세</option>
-                  </select>
-                </div>
-                <div className="flex items-center gap-2">
-                  <label className="text-sm text-zinc-600 font-medium">단지:</label>
-                  <select
-                    value={complex}
-                    onChange={(e) => handleComplexChange(e.target.value)}
-                    className="px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37]"
-                  >
-                    <option value="1단지">1단지</option>
-                    <option value="2단지">2단지</option>
-                    <option value="3단지">3단지</option>
-                    <option value="4단지">4단지</option>
-                  </select>
-                </div>
-                <div className="flex items-center gap-2">
-                  <label className="text-sm text-zinc-600 font-medium">평형:</label>
-                  <select
-                    value={size}
-                    onChange={(e) => setSize(e.target.value)}
-                    className="px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37]"
-                  >
-                    {getSizeOptions().map(sizeOption => (
-                      <option key={sizeOption} value={sizeOption}>{sizeOption}평</option>
-                    ))}
-                  </select>
-                </div>
-                <button
-                  onClick={() => {
-                    // 현재 선택된 필터로 검색 (이미 자동 필터링되므로 스크롤만 이동)
-                    document.getElementById('listings-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }}
-                  className="px-5 py-2 bg-[#0F172A] text-white text-sm font-semibold rounded-lg hover:bg-black transition-colors flex items-center gap-1.5 shrink-0"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
-                  </svg>
-                  검색
-                </button>
-              </div>
-              <div className="flex items-center gap-2">
-                <label htmlFor="sort" className="text-sm text-zinc-600">정렬:</label>
-                <select
-                  id="sort"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as SortOption)}
-                  className="px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-[#D4AF37]"
-                >
-                  <option value="recent">최신순</option>
-                  <option value="price-asc">가격 낮은순</option>
-                  <option value="price-desc">가격 높은순</option>
-                  <option value="size-asc">평형 작은순</option>
-                  <option value="size-desc">평형 큰순</option>
-                </select>
-              </div>
-            </div>
-            {/* Premium Listings 섹션 수정 부분 */}
-            <div id="listings-grid" className="mt-8">
-              {filteredListings.length === 0 ? (
-                <div className="bg-white border border-zinc-200 rounded-xl p-8 sm:p-12 text-center">
-                  <div className="text-4xl mb-4">🔍</div>
-                  <h3 className="text-lg font-bold text-zinc-800 mb-2">검색 결과가 없습니다</h3>
-                  <div className="text-sm text-zinc-500 space-y-1 mb-4">
-                    <p>현재 검색 조건:</p>
-                    <p className="font-medium text-zinc-700">
-                      {propertyType} · {complex} · {size}평
-                      {searchQuery && <> · 검색어: "{searchQuery}"</>}
-                    </p>
-                  </div>
-                  <div className="text-sm text-zinc-500 space-y-1">
-                    {searchQuery ? (
-                      <p>입력하신 검색어 <span className="font-semibold text-zinc-700">"{searchQuery}"</span>에 해당하는 매물이 없습니다.<br />다른 키워드로 검색하거나 검색어를 지워보세요.</p>
-                    ) : (
-                      <p>선택하신 <span className="font-semibold text-zinc-700">{propertyType} · {complex} · {size}평</span> 조건에<br />등록된 매물이 없습니다. 다른 조건을 선택해 보세요.</p>
-                    )}
-                    {!isSheetDataLoaded && (
-                      <p className="mt-3 text-xs text-amber-600 bg-amber-50 inline-block px-3 py-1.5 rounded-full">
-                        ⚠️ 현재 매물 데이터를 불러오는 중이거나 연결에 문제가 있을 수 있습니다.
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <p className="text-sm text-zinc-500 mb-3">총 <span className="font-bold text-zinc-800">{filteredListings.length}</span>건의 매물이 있습니다.</p>
-                  {/* 1단(기본), 2단(md:768px), 3단(lg:1024px) 반응형 그리드 */}
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
-                    {filteredListings.map((item, idx) => (
-                      <div
-                        key={idx}
-                        className="bg-white border border-zinc-200 rounded-lg p-3 hover:shadow-lg cursor-pointer transition-all hover:-translate-y-1 group text-sm"
-                        onClick={() => setSelectedListing(item)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            setSelectedListing(item);
-                          }
-                        }}
-                      >
-                        <div className="flex items-start justify-between mb-2">
-                          <div>
-                            <h3 className="font-bold text-sm text-zinc-900">{item.complex}</h3>
-                            <p className="text-xs text-zinc-600 mt-0.5">{item.unit}</p>
-                          </div>
-                          <span className="px-2 py-0.5 bg-[#D4AF37] text-white text-xs font-semibold rounded-full">{item.type}</span>
-                        </div>
-
-                        <div className="space-y-1 mb-2">
-                          <div className="flex justify-between items-center">
-                            <span className="text-xs text-zinc-600">평형</span>
-                            <span className="font-semibold text-xs text-zinc-900">{item.size}평</span>
-                          </div>
-                          <div className="flex justify-between items-center">
-                            <span className="text-xs text-zinc-600">가격</span>
-                            <span className="font-bold text-sm text-zinc-900 group-hover:text-blue-600 transition-colors">{item.price}</span>
-                          </div>
-                        </div>
-
-                        <div className="pt-2 border-t border-zinc-200">
-                          <p className="text-xs text-zinc-700 line-clamp-2">{item.features}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </section>
 
         <section id="market-analysis" className="py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -430,7 +282,7 @@ export default function HomePage() {
             <h2 className="text-3xl font-bold text-center tracking-tight text-black sm:text-4xl">유니시티 정보 모음</h2>
             <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {knowledgeLinks.map((item) => (
-                <a key={item.title} href={item.link} target="_blank" rel="noopener noreferrer" className="block bg-white border border-zinc-200/80 rounded-xl p-6 text-center shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all">
+                <a key={item.title} href={item.link} target={item.link.startsWith('tel:') ? undefined : '_blank'} rel={item.link.startsWith('tel:') ? undefined : 'noopener noreferrer'} className="block bg-white border border-zinc-200/80 rounded-xl p-6 text-center shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all">
                   {item.icon === 'https://ssl.pstatic.net/static/blog/image/blog_favicon.ico' ? (
                     <div className="w-16 h-16 mx-auto bg-green-600 rounded-lg flex items-center justify-center">
                       <span className="text-white font-bold text-sm">BLOG</span>
@@ -543,8 +395,8 @@ export default function HomePage() {
         <a href="tel:010-5016-3331" className="flex-1 flex items-center justify-center p-4 text-sm font-semibold text-zinc-800 border-r border-zinc-200 hover:bg-zinc-100 transition-colors">
           <PhoneIcon /> 전화 상담하기
         </a>
-        <a href="https://chatbot-legacy.vercel.app/" target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center p-4 text-sm font-semibold text-zinc-800 hover:bg-zinc-100 transition-colors">
-          <ChatIcon /> 챗봇 상담
+        <a href="tel:0552922500" className="flex-1 flex items-center justify-center p-4 text-sm font-semibold text-zinc-800 hover:bg-zinc-100 transition-colors">
+          <ChatIcon /> AI비서 상담
         </a>
       </div>
 

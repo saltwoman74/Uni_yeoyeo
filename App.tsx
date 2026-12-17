@@ -56,6 +56,15 @@ export default function App() {
         <LandingPage isMobile={isMobile} />
         <HomePage />
       </div>
+      {/* 여여부동산 홈페이지 바로가기 (모든 화면에 고정) */}
+      <a
+        href="https://dudu10.mycafe24.com/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="fixed bottom-36 right-4 bg-[#0F172A] text-white px-4 py-2 rounded-lg shadow-lg hover:bg-[#1E293B] transition-colors text-sm font-semibold z-40"
+      >
+        여여부동산 홈페이지
+      </a>
       {showAdmin && <AdminPanel onClose={() => { setShowAdmin(false); window.location.hash = ''; }} />}
       {showPopup && <PopupModal onClose={() => setShowPopup(false)} />}
     </>
