@@ -2,41 +2,31 @@ import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 
 interface AdminConfig {
-    googleSheetId: string;
     blogLink: string;
     cafeLink: string;
     chatbotLink: string;
     imageCompareLink: string;
     newsLinks: { title: string; link: string; source: string; date: string }[];
-    alphaVantageKey: string;
-    fredKey: string;
-    bokKey: string;
-    koreaEximKey: string;
-    dataGoKrKey: string;
 }
 
 export default function AdminPage({ onClose }: { onClose: () => void }) {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [password, setPassword] = useState('');
     const [config, setConfig] = useState<AdminConfig>({
-        googleSheetId: import.meta.env.VITE_GOOGLE_SHEET_ID || '',
         blogLink: 'https://blog.naver.com/yeoyeobudongsan',
         cafeLink: 'https://cafe.naver.com/yeoyeobudongsan',
         chatbotLink: 'https://yeoyeo-chatbot.vercel.app',
         imageCompareLink: 'https://yeoyeo-gallery-v2.vercel.app',
-        newsLinks: [],
-        alphaVantageKey: '',
-        fredKey: '',
-        bokKey: '',
-        koreaEximKey: '',
-        dataGoKrKey: ''
+        newsLinks: []
     });
 
     useEffect(() => {
         // 로컬스토리지에서 설정 불러오기
         const savedConfig = localStorage.getItem('adminConfig');
         if (savedConfig) {
-            setConfig(JSON.parse(savedConfig));
+            // 예전에 저장된 키·시트 ID 값은 버리고 링크만 불러온다
+            const { blogLink, cafeLink, chatbotLink, imageCompareLink, newsLinks } = JSON.parse(savedConfig);
+            setConfig(prev => ({ ...prev, blogLink, cafeLink, chatbotLink, imageCompareLink, newsLinks }));
         }
     }, []);
 
@@ -113,16 +103,6 @@ export default function AdminPage({ onClose }: { onClose: () => void }) {
                         <h3 className="text-lg font-bold mb-4">🔗 링크 관리</h3>
                         <div className="space-y-3">
                             <div>
-                                <label className="block text-sm font-medium text-zinc-700 mb-1">구글 시트 ID</label>
-                                <input
-                                    type="text"
-                                    value={config.googleSheetId}
-                                    onChange={(e) => setConfig({ ...config, googleSheetId: e.target.value })}
-                                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm"
-                                    placeholder="1Ajn0VVRqQfpjEimzmW7yorf7ecL9RKpXWpsCNj2QhsE"
-                                />
-                            </div>
-                            <div>
                                 <label className="block text-sm font-medium text-zinc-700 mb-1">블로그 링크</label>
                                 <input
                                     type="text"
@@ -160,58 +140,6 @@ export default function AdminPage({ onClose }: { onClose: () => void }) {
                             </div>
                         </div>
                     </div>
-
-                    {/* API 키 관리 */}
-                    <div className="border-b pb-6">
-                        <h3 className="text-lg font-bold mb-4">🔑 API 키 관리</h3>
-                        <div className="space-y-3">
-                            <div>
-                                <label className="block text-sm font-medium text-zinc-700 mb-1">Alpha Vantage Key</label>
-                                <input
-                                    type="text"
-                                    value={config.alphaVantageKey}
-                                    onChange={(e) => setConfig({ ...config, alphaVantageKey: e.target.value })}
-                                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm font-mono"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-zinc-700 mb-1">FRED Key</label>
-                                <input
-                                    type="text"
-                                    value={config.fredKey}
-                                    onChange={(e) => setConfig({ ...config, fredKey: e.target.value })}
-                                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm font-mono"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-zinc-700 mb-1">한국은행 Key</label>
-                                <input
-                                    type="text"
-                                    value={config.bokKey}
-                                    onChange={(e) => setConfig({ ...config, bokKey: e.target.value })}
-                                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm font-mono"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-zinc-700 mb-1">한국수출입은행 Key</label>
-                                <input
-                                    type="text"
-                                    value={config.koreaEximKey}
-                                    onChange={(e) => setConfig({ ...config, koreaEximKey: e.target.value })}
-                                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm font-mono"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-zinc-700 mb-1">공공데이터 Key</label>
-                                <input
-                                    type="text"
-                                    value={config.dataGoKrKey}
-                                    onChange={(e) => setConfig({ ...config, dataGoKrKey: e.target.value })}
-                                    className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm font-mono"
-                                />
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
                 <div className="mt-6 flex gap-3">
@@ -228,10 +156,6 @@ export default function AdminPage({ onClose }: { onClose: () => void }) {
                         닫기
                     </button>
                 </div>
-
-                <p className="mt-4 text-xs text-zinc-500">
-                    ⚠️ API 키 변경 후에는 .env 파일도 수동으로 업데이트해야 합니다.
-                </p>
             </div>
         </div>
     );
