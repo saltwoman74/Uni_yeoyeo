@@ -45,7 +45,6 @@ const trustLinks = [
 
 const navLinks = [
   { href: "#tools", text: "계산기" },
-  { href: "#market-analysis", text: "시장지표" },
   { href: "https://dudu10.mycafe24.com/", text: "매물일보·소식", external: true },
   { href: "tel:0552922500", text: "AI비서 상담", external: false },
   { href: "https://yeoyeo-gallery-v2.vercel.app/", text: "이미지비교", external: true },
@@ -256,26 +255,6 @@ export default function HomePage() {
         <ToolsSection baseRate={marketData.interestRate.value} />
 
 
-        <section id="market-analysis" className="py-20 sm:py-24">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <h2 className="text-3xl font-bold text-center tracking-tight text-black sm:text-4xl">시장동향</h2>
-            <p className="text-center mt-4 text-zinc-600">데이터로 시장의 흐름을 정확하게 읽어냅니다.</p>
-
-            {/* 실제로 받아 오는 지표 6개 */}
-            <div className="mt-12 grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-              <DataCard title="한국은행 기준금리" value={marketData.interestRate.value} change={marketData.interestRate.change} type={marketData.interestRate.type as 'up' | 'down'} />
-              <DataCard title="미국 기준금리" value={marketData.usFedRate.value} change={marketData.usFedRate.change} type={marketData.usFedRate.type as 'up' | 'down'} />
-              <DataCard title="원/달러 환율" value={marketData.exchangeRate.value} change={marketData.exchangeRate.change} type={marketData.exchangeRate.type as 'up' | 'down'} />
-              <DataCard title="KOSPI" value={marketData.kospi.value} change={marketData.kospi.change} type={marketData.kospi.type as 'up' | 'down'} />
-              <DataCard title="KOSDAQ" value={marketData.kosdaq.value} change={marketData.kosdaq.change} type={marketData.kosdaq.type as 'up' | 'down'} />
-              <DataCard title="S&P 500" value={marketData.sp500.value} change={marketData.sp500.change} type={marketData.sp500.type as 'up' | 'down'} />
-            </div>
-            <p className="mt-6 text-center text-sm text-zinc-500">
-              물가·창원 인구와 유니시티 실거래·소식은 <a href="https://dudu10.mycafe24.com/" className="font-semibold text-[#0F172A] underline">여여부동산 홈페이지</a>에서 확인하세요.
-            </p>
-
-          </div>
-        </section>
 
         <section id="community" className="py-20 sm:py-24 bg-zinc-50">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
