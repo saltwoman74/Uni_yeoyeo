@@ -85,11 +85,14 @@ const Option = ({ label, unit, value, onChange, hint }: { label: string; unit: s
   </label>
 );
 
-// 장바구니 한 줄
-const Line = ({ k, v }: { k: string; v: string }) => (
-  <div className="flex items-baseline justify-between gap-3 py-2.5 text-sm">
-    <span className="text-zinc-600">{k}</span>
-    <span className="text-right font-semibold text-zinc-900">{v}</span>
+// 장바구니 한 줄 (d: 항목 설명)
+const Line = ({ k, v, d }: { k: string; v: string; d?: string }) => (
+  <div className="py-2.5 text-sm">
+    <div className="flex items-baseline justify-between gap-3">
+      <span className="text-zinc-600">{k}</span>
+      <span className="text-right font-semibold text-zinc-900">{v}</span>
+    </div>
+    {d && <p className="mt-0.5 text-xs leading-relaxed text-zinc-500">{d}</p>}
   </div>
 );
 
@@ -122,6 +125,8 @@ export default function ToolsSection({ baseRate }: { baseRate?: string }) {
   // 매수 총비용
   const [price, setPrice] = useState('95000');
   const [sizeIdx, setSizeIdx] = useState(2);
+  const [interior, setInterior] = useState('0');
+  const [extra, setExtra] = useState('0');
   const buy = useMemo(() => {
     const p = num(price);
     const rate = acquisitionRate(p);
@@ -129,8 +134,13 @@ export default function ToolsSection({ baseRate }: { baseRate?: string }) {
     const edu = tax * 0.1;                          // 지방교육세: 취득세율의 10분의 1
     const rural = SIZES[sizeIdx].over85 ? p * 0.002 : 0; // 농어촌특별세: 전용 85㎡ 초과만 0.2%
     const fee = saleFee(p);
-    return { p, rate, tax, edu, rural, taxSum: tax + edu + rural, fee, total: tax + edu + rural + fee.fee };
-  }, [price, sizeIdx]);
+    const inter = num(interior);                    // 인테리어 비용 (사용자 입력)
+    const etc = num(extra);                         // 기타 비용 (사용자 입력)
+    return {
+      p, rate, tax, edu, rural, taxSum: tax + edu + rural, fee, inter, etc,
+      total: tax + edu + rural + fee.fee + inter + etc,
+    };
+  }, [price, sizeIdx, interior, extra]);
 
   // 대출 상환
   const [loan, setLoan] = useState('40000');
@@ -223,6 +233,20 @@ export default function ToolsSection({ baseRate }: { baseRate?: string }) {
                     {SIZES[sizeIdx].over85 ? '전용 85㎡ 초과: 농어촌특별세 0.2%가 붙습니다.' : '전용 85㎡ 이하: 농어촌특별세가 없습니다.'}
                   </span>
                 </div>
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <Option label="인테리어 비용" unit="만원" value={interior} onChange={setInterior} hint={num(interior) ? fmtMan(num(interior)) : '없으면 0 그대로 두세요'} />
+                  <Option label="기타 비용" unit="만원" value={extra} onChange={setExtra} hint={num(extra) ? fmtMan(num(extra)) : '이사·청소·가전 등'} />
+                </div>
+                <div className="border border-zinc-200 bg-white p-5">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-500">TIP</p>
+                  <ul className="mt-3 space-y-2 text-xs leading-relaxed text-zinc-600">
+                    <li>• 취득세는 취득일부터 60일 안에 신고·납부합니다.</li>
+                    <li>• 생애최초·출산 등 감면 대상이면 취득세가 줄어듭니다. 이 계산기는 감면을 넣지 않았으니 상담으로 확인하세요.</li>
+                    <li>• 중개보수는 상한입니다. 실제 금액은 중개사와 정합니다.</li>
+                    <li>• 인테리어는 계약 전에 업체 견적을 받아 넣으면 정확합니다.</li>
+                    <li>• 등기 비용(법무사 보수, 인지세, 채권)은 계산에 들어 있지 않으니 따로 준비하세요.</li>
+                  </ul>
+                </div>
               </>
             )}
 
@@ -266,11 +290,13 @@ export default function ToolsSection({ baseRate }: { baseRate?: string }) {
             {tab === 'buy' && (
               <>
                 <div className="mt-4 divide-y divide-zinc-200">
-                  <Line k={`취득세 (${pct(buy.rate)})`} v={fmtMan(buy.tax)} />
-                  <Line k="지방교육세" v={fmtMan(buy.edu)} />
-                  <Line k="농어촌특별세" v={buy.rural ? fmtMan(buy.rural) : '없음'} />
+                  <Line k={`취득세 (${pct(buy.rate)})`} v={fmtMan(buy.tax)} d="매매가에 세율을 곱한 금액입니다. 1주택 일반세율 기준입니다." />
+                  <Line k="지방교육세" v={fmtMan(buy.edu)} d="취득세의 10%입니다." />
+                  <Line k="농어촌특별세" v={buy.rural ? fmtMan(buy.rural) : '없음'} d="전용 85㎡ 초과 평형만 매매가의 0.2%가 붙습니다." />
                   <Line k="세금 합계" v={fmtMan(buy.taxSum)} />
-                  <Line k={`중개보수 상한 (${pct(buy.fee.rate, 1)})`} v={fmtMan(buy.fee.fee)} />
+                  <Line k={`중개보수 상한 (${pct(buy.fee.rate, 1)})`} v={fmtMan(buy.fee.fee)} d="매매가 구간별 상한요율을 곱한 금액입니다. 부가세 별도입니다." />
+                  <Line k="인테리어 비용" v={buy.inter ? fmtMan(buy.inter) : '없음'} d="입력한 금액을 그대로 더합니다." />
+                  <Line k="기타 비용" v={buy.etc ? fmtMan(buy.etc) : '없음'} d="이사·청소·가전 등 직접 적은 금액입니다." />
                 </div>
                 <Total label="총 매수 비용" value={fmtMan(buy.total)} />
                 <Note>1주택 일반세율 기준입니다. 생애최초·출산 감면과 다주택 중과는 넣지 않았습니다. 중개보수는 상한이며 부가세는 별도입니다. 등기 비용(법무사 보수, 인지세, 채권 등)은 포함하지 않았습니다.</Note>
