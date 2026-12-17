@@ -61,8 +61,11 @@ export default function App() {
         href="https://dudu10.mycafe24.com/"
         target="_blank"
         rel="noopener noreferrer"
-        className="fixed bottom-36 right-4 bg-[#0F172A] text-white px-4 py-2 rounded-lg shadow-lg hover:bg-[#1E293B] transition-colors text-sm font-semibold z-40"
+        className="fixed bottom-36 right-4 z-40 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#E9C75A] via-[#D4AF37] to-[#B8941F] px-5 py-3 text-sm font-extrabold text-[#0F172A] shadow-[0_10px_28px_rgba(212,175,55,0.45)] ring-1 ring-white/60 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(212,175,55,0.6)] active:translate-y-0"
       >
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5" />
+        </svg>
         여여부동산 홈페이지
       </a>
       {showAdmin && <AdminPanel onClose={() => { setShowAdmin(false); window.location.hash = ''; }} />}
